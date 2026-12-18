@@ -1,0 +1,13 @@
+# Python virtual environment & cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local runtime database & generated receipts
+food_court.db
+receipts/*.txt
+
+# OS / Editor files
+.vscode/
+.DS_Store
+Thumbs.db

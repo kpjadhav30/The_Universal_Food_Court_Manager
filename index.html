@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodVerse Court - Multi-Stall POS & Kitchen Suite</title>
+  <!-- Dedicated External CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ==========================================================================
+       SIDEBAR NAVIGATION
+       ========================================================================== -->
+  <aside id="sidebar">
+    <div class="brand">
+      <span class="brand-icon">🍔</span>
+      <div class="brand-text">
+        <h1>FOODVERSE</h1>
+        <p>Central Court POS & KDS</p>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <button class="nav-btn active" onclick="switchView('pos')">
+        <span class="icon">🛒</span>
+        <span>Ordering Kiosk</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('kds')">
+        <span class="icon">👨‍🍳</span>
+        <span>Kitchen Display</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('token')">
+        <span class="icon">📢</span>
+        <span>Token Screen</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('analytics')">
+        <span class="icon">📊</span>
+        <span>Sales & Analytics</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('menu')">
+        <span class="icon">🏪</span>
+        <span>Menu Manager</span>
+      </button>
+      <button class="nav-btn" onclick="switchView('history')">
+        <span class="icon">📜</span>
+        <span>Order Audit Log</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="db-status">
+        <div class="db-dot"></div>
+        <span>Local Database Active</span>
+      </div>
+      <div class="clock-display" id="live-clock">🕒 Loading clock...</div>
+      <button class="theme-toggle-btn" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-label">Dark Theme</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       MAIN CONTENT CONTAINER
+       ========================================================================== -->
+  <main id="main-content">
+
+    <!-- VIEW 1: ORDERING POS & KIOSK -->
+    <section id="view-pos" class="view-panel active">
+      <div class="pos-layout">
+        <!-- Menu Center -->
+        <div class="pos-menu-column">
+          <div class="filter-card">
+            <div class="search-row">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="pos-search" class="search-input" placeholder="Search dishes, stalls, or ingredients..." oninput="onSearchChanged()">
+            </div>
+
+            <div class="filter-controls">
+              <div class="category-chips" id="category-chips">
+                <button class="cat-chip active" onclick="setCategory('All')">All</button>
+                <button class="cat-chip" onclick="setCategory('Mains')">Mains</button>
+                <button class="cat-chip" onclick="setCategory('Snacks')">Snacks</button>
+                <button class="cat-chip" onclick="setCategory('Drinks')">Drinks</button>
+                <button class="cat-chip" onclick="setCategory('Desserts')">Desserts</button>
+              </div>
+
+              <label class="veg-toggle">
+                <input type="checkbox" id="veg-switch" onchange="toggleVegOnly()">
+                <span>🟢 Veg Only</span>
+              </label>
+            </div>
+
+            <div class="stalls-scroll" id="stall-chips-container">
+              <!-- Dynamically populated stall chips -->
+            </div>
+          </div>
+
+          <div class="menu-grid" id="menu-grid">
+            <!-- Dynamically populated dish cards -->
+          </div>
+        </div>
+
+        <!-- Cart Sidebar -->
+        <div class="pos-cart-column">
+          <div class="cart-header">
+            <h2><span>🛒</span> Current Order</h2>
+            <button class="clear-cart-btn" onclick="clearCart()">Clear</button>
+          </div>
+
+          <div class="customer-info-box">
+            <input type="text" id="cust-name" class="form-input" placeholder="Customer Name (e.g. Sarah M.)">
+            <div class="order-type-switch">
+              <button class="type-btn active" id="btn-dine-in" onclick="setOrderType('Dine-In')">Dine-In</button>
+              <button class="type-btn" id="btn-takeaway" onclick="setOrderType('Takeaway')">Takeaway</button>
+            </div>
+            <input type="text" id="table-num" class="form-input" placeholder="Table or Buzzer # (e.g. T-4)">
+          </div>
+
+          <div class="cart-items-list" id="cart-items-container">
+            <div class="empty-cart-msg">Your cart is empty.<br>Click "+ Add" on any dish to begin.</div>
+          </div>
+
+          <div class="cart-summary">
+            <div class="summary-line">
+              <span>Subtotal:</span>
+              <span id="cart-subtotal">$0.00</span>
+            </div>
+            <div class="summary-line">
+              <span>GST / Tax (5%):</span>
+              <span id="cart-tax">$0.00</span>
+            </div>
+            <div class="summary-line total-line">
+              <span>Grand Total:</span>
+              <span id="cart-total">$0.00</span>
+            </div>
+            <button id="checkout-btn" class="checkout-btn" disabled onclick="openCheckoutModal()">Proceed to Checkout</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: KITCHEN DISPLAY SYSTEM (KDS) -->
+    <section id="view-kds" class="view-panel">
+      <div class="kds-header">
+        <div class="kds-controls">
+          <select id="kds-stall-select" class="select-dropdown" onchange="renderKDS()">
+            <option value="All">All Stalls (Master View)</option>
+          </select>
+          <button class="action-btn" onclick="renderKDS()">🔄 Refresh</button>
+        </div>
+        <div id="kds-counts-badge" style="font-size: 13px; font-weight: 700;">
+          🟡 0 Received | 🔵 0 Cooking | 🟢 0 Ready
+        </div>
+      </div>
+
+      <div class="kds-board">
+        <div class="kds-column">
+          <div class="kds-column-header received">
+            <span>🟡 RECEIVED / NEW</span>
+            <span id="badge-received-count">0</span>
+          </div>
+          <div class="kds-ticket-list" id="kds-received-list"></div>
+        </div>
+
+        <div class="kds-column">
+          <div class="kds-column-header cooking">
+            <span>🔵 IN PREPARATION</span>
+            <span id="badge-cooking-count">0</span>
+          </div>
+          <div class="kds-ticket-list" id="kds-cooking-list"></div>
+        </div>
+
+        <div class="kds-column">
+          <div class="kds-column-header ready">
+            <span>🟢 READY FOR PICKUP</span>
+            <span id="badge-ready-count">0</span>
+          </div>
+          <div class="kds-ticket-list" id="kds-ready-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PUBLIC TOKEN DISPLAY (TV MONITOR) -->
+    <section id="view-token" class="view-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 style="font-size: 16px; font-weight: 800;">📢 FOOD COURT ORDER STATUS MONITOR</h2>
+        <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen Display</button>
+      </div>
+
+      <div class="token-display-layout">
+        <!-- Ready / Serving -->
+        <div class="token-panel ready-panel">
+          <div class="token-panel-header">🟢 NOW SERVING (READY FOR PICKUP)</div>
+          <div class="token-grid" id="token-serving-grid"></div>
+        </div>
+
+        <!-- Preparing -->
+        <div class="token-panel prep-panel">
+          <div class="token-panel-header">🟡 PREPARING IN KITCHEN</div>
+          <div class="token-list-prep" id="token-prep-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SALES & ANALYTICS -->
+    <section id="view-analytics" class="view-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 style="font-size: 16px; font-weight: 800;">📊 REVENUE & SALES PERFORMANCE</h2>
+        <button class="action-btn" onclick="exportAnalyticsCSV()">📥 Export Sales CSV</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-title">💰 TODAY'S REVENUE</div>
+          <div class="kpi-val" id="kpi-revenue" style="color: var(--success);">$0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">🧾 TOTAL ORDERS</div>
+          <div class="kpi-val" id="kpi-orders" style="color: var(--primary);">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">🍳 ACTIVE IN KITCHEN</div>
+          <div class="kpi-val" id="kpi-active" style="color: var(--warning);">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">📈 AVERAGE TICKET</div>
+          <div class="kpi-val" id="kpi-avg" style="color: var(--secondary);">$0.00</div>
+        </div>
+      </div>
+
+      <div class="analytics-charts-grid">
+        <div class="chart-box">
+          <div class="chart-title">🏪 Revenue by Food Court Stall</div>
+          <div id="analytics-stalls-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">⭐ Top 5 Best-Selling Dishes</div>
+          <div id="analytics-top-items" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-title">💳 Payment Method Distribution</div>
+        <div id="analytics-payments-container" style="display: flex; gap: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: STALL & MENU MANAGER -->
+    <section id="view-menu" class="view-panel">
+      <div class="manager-layout">
+        <!-- Live Dishes & Stock Toggle -->
+        <div class="manager-card">
+          <div class="manager-header">
+            <span>📋 Menu Inventory & Live Availability</span>
+            <input type="text" id="manage-search" class="form-input" style="width: 180px;" placeholder="Search..." oninput="renderMenuManager()">
+          </div>
+          <div class="items-table" id="manage-items-list"></div>
+        </div>
+
+        <!-- Add Forms -->
+        <div class="manager-card">
+          <div class="manager-header">
+            <span>➕ Add New Dish</span>
+          </div>
+          <form class="manager-form" onsubmit="handleCreateDish(event)">
+            <div class="form-group">
+              <label class="form-label">Food Court Stall</label>
+              <select id="new-dish-stall" class="select-dropdown"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Dish Name</label>
+              <input type="text" id="new-dish-name" class="form-input" required placeholder="e.g. Smashed Double Burger">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="new-dish-category" class="select-dropdown">
+                  <option value="Mains">Mains</option>
+                  <option value="Snacks">Snacks</option>
+                  <option value="Drinks">Drinks</option>
+                  <option value="Desserts">Desserts</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Price ($)</label>
+                <input type="number" step="0.01" id="new-dish-price" class="form-input" required placeholder="8.99">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="veg-toggle" style="width: fit-content;">
+                <input type="checkbox" id="new-dish-veg">
+                <span>🟢 Vegetarian Dish</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description / Ingredients</label>
+              <input type="text" id="new-dish-desc" class="form-input" placeholder="Freshly tossed with herbs and dip">
+            </div>
+            <button type="submit" class="checkout-btn" style="background: var(--success); margin-top: 6px;">Add Dish to Menu</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: ORDER HISTORY & RECEIPTS -->
+    <section id="view-history" class="view-panel">
+      <div class="history-layout">
+        <div class="manager-card">
+          <div class="manager-header">
+            <span>📜 Past Order Transactions</span>
+            <input type="text" id="history-search" class="form-input" style="width: 180px;" placeholder="Search token..." oninput="renderHistory()">
+          </div>
+          <div class="order-history-list" id="history-orders-list"></div>
+        </div>
+
+        <div class="manager-card">
+          <div class="manager-header">
+            <span>🧾 Itemized Receipt</span>
+            <button class="action-btn" onclick="printActiveReceipt()">🖨️ Print</button>
+          </div>
+          <div style="padding: 14px; display: flex; flex-direction: column; flex: 1;">
+            <div id="receipt-text-box" class="receipt-preview-box">Select an order on the left to inspect its digital receipt.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       MODAL: CHECKOUT & PAYMENT
+       ========================================================================== -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">💳 Select Payment Method</div>
+        <button class="modal-close-btn" onclick="closeModal('checkout-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); border-radius: var(--radius-sm); padding: 12px; text-align: center;">
+          <div style="font-size: 11px; color: var(--success); font-weight: 700;">TOTAL DUE</div>
+          <div id="modal-checkout-amount" style="font-size: 24px; font-weight: 900; color: var(--success);">$0.00</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="payment-option active" id="pay-opt-upi" onclick="selectPaymentMethod('UPI / QR Code')">
+            <span>📱</span>
+            <div>
+              <div style="font-size: 13px; font-weight: 700;">UPI / Instant QR Code</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Scan & Pay with any mobile wallet</div>
+            </div>
+          </div>
+          <div class="payment-option" id="pay-opt-card" onclick="selectPaymentMethod('Credit / Debit Card')">
+            <span>💳</span>
+            <div>
+              <div style="font-size: 13px; font-weight: 700;">Credit / Debit Card</div>
+              <div style="font-size: 11px; color: var(--text-muted);">NFC contactless tap or EMV chip</div>
+            </div>
+          </div>
+          <div class="payment-option" id="pay-opt-cash" onclick="selectPaymentMethod('Cash')">
+            <span>💵</span>
+            <div>
+              <div style="font-size: 13px; font-weight: 700;">Cash at Counter</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Pay cashier upon order pickup</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Payment Simulation Display -->
+        <div id="payment-display-area" style="text-align: center;"></div>
+
+        <button class="checkout-btn" style="background: var(--success);" onclick="confirmOrderPlacement()">Confirm & Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: ORDER SUCCESS & RECEIPT
+       ========================================================================== -->
+  <div class="modal-overlay" id="receipt-modal">
+    <div class="modal-box" style="width: 480px;">
+      <div class="modal-header">
+        <div class="modal-title" style="color: var(--success);">✅ Order Placed Successfully!</div>
+        <button class="modal-close-btn" onclick="closeModal('receipt-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--surface-card); border-radius: var(--radius-sm); padding: 12px; text-align: center; border: 1px solid var(--success);">
+          <div style="font-size: 11px; color: var(--text-muted);">YOUR TOKEN NUMBER</div>
+          <div id="modal-receipt-token" style="font-size: 28px; font-weight: 900; color: var(--success);">FC-101</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Watch the public screen for your number</div>
+        </div>
+
+        <div id="modal-receipt-text" class="receipt-preview-box" style="max-height: 250px;"></div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <button class="action-btn" style="justify-content: center;" onclick="printActiveReceipt()">🖨️ Print Receipt</button>
+          <button class="checkout-btn" onclick="closeModal('receipt-modal')">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Hidden Print Area for standard thermal / invoice printing -->
+  <div id="print-area"></div>
+
+  <!-- Dedicated External JavaScript Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
