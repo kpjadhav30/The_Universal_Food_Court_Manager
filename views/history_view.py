@@ -129,7 +129,7 @@ class HistoryView(ctk.CTkFrame):
 
         self.reprint_btn = ctk.CTkButton(
             b_bar,
-            text="🖨️ Export / Print Receipt",
+            text="🖨️ Export / Print PDF",
             height=34,
             fg_color=COLOR_PRIMARY,
             hover_color=COLOR_PRIMARY_HOVER,

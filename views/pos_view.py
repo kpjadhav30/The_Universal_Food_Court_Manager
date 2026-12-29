@@ -877,7 +877,7 @@ class POSView(ctk.CTkFrame):
 
         open_btn = ctk.CTkButton(
             btn_row,
-            text="🖨️ Print / Open TXT",
+            text="🖨️ Print / Open PDF",
             fg_color=COLOR_SURFACE,
             text_color=COLOR_TEXT_PRIMARY,
             border_width=1,

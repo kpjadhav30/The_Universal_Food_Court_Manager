@@ -1,6 +1,6 @@
 """
 Receipt generator for Food Court orders.
-Formats digital printable receipts and saves them as text files or displays them in dialogs.
+Formats digital printable receipts, saves them as valid PDF files, and displays them in dialogs.
 """
 
 import os
@@ -80,15 +80,82 @@ def format_receipt_text(order_data):
     return "\n".join(lines)
 
 
+def _escape_pdf_text(text):
+    """Escapes a string for use inside a PDF Type1 Courier literal string."""
+    ascii_text = "".join(ch if 32 <= ord(ch) <= 126 else "?" for ch in str(text))
+    return ascii_text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _build_receipt_pdf_bytes(text):
+    """Builds a valid, standalone PDF 1.4 document from receipt lines (no external dependencies)."""
+    lines = text.splitlines() or [""]
+    font_size = 8.5
+    line_height = 12
+    margin_x = 18
+    margin_y = 22
+    max_chars = max(44, *(len(line) for line in lines))
+    page_width = max(300, int(margin_x * 2 + max_chars * font_size * 0.62) + 1)
+    page_height = max(240, int(margin_y * 2 + len(lines) * line_height + 6) + 1)
+    start_y = page_height - margin_y - font_size
+
+    content_parts = [
+        "BT",
+        f"/F1 {font_size} Tf",
+        f"{line_height} TL",
+        f"{margin_x} {start_y:.2f} Td",
+    ]
+    for idx, line in enumerate(lines):
+        escaped = _escape_pdf_text(line)
+        if idx == 0:
+            content_parts.append(f"({escaped}) Tj")
+        else:
+            content_parts.append(f"T* ({escaped}) Tj")
+    content_parts.append("ET")
+    stream_bytes = ("\n".join(content_parts) + "\n").encode("ascii")
+
+    objects = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        (
+            f"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {page_width} {page_height}] "
+            f"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"
+        ).encode("ascii"),
+        b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
+        (
+            f"5 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii")
+            + stream_bytes
+            + b"endstream\nendobj\n"
+        ),
+    ]
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(pdf))
+        pdf.extend(obj)
+
+    xref_offset = len(pdf)
+    pdf.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for offset in offsets[1:]:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+
+    pdf.extend(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(pdf)
+
+
 def save_receipt_file(order_data):
-    """Saves the receipt as a .txt file in the receipts folder."""
+    """Saves the receipt as a valid .pdf file in the receipts folder."""
     token = order_data.get("order_token", "FC-000")
     safe_token = token.replace("-", "_")
-    filename = f"Receipt_{safe_token}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+    filename = f"Receipt_{safe_token}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
     filepath = os.path.join(RECEIPTS_DIR, filename)
 
     content = format_receipt_text(order_data)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(content)
+    pdf_bytes = _build_receipt_pdf_bytes(content)
+    with open(filepath, "wb") as f:
+        f.write(pdf_bytes)
 
     return filepath

@@ -319,7 +319,10 @@
         <div class="manager-card">
           <div class="manager-header">
             <span>🧾 Itemized Receipt</span>
-            <button class="action-btn" onclick="printActiveReceipt()">🖨️ Print</button>
+            <div style="display: flex; gap: 8px;">
+              <button class="action-btn" onclick="downloadReceiptPDF()">📄 Save PDF</button>
+              <button class="action-btn" onclick="printActiveReceipt()">🖨️ Print</button>
+            </div>
           </div>
           <div style="padding: 14px; display: flex; flex-direction: column; flex: 1;">
             <div id="receipt-text-box" class="receipt-preview-box">Select an order on the left to inspect its digital receipt.</div>
@@ -395,9 +398,10 @@
 
         <div id="modal-receipt-text" class="receipt-preview-box" style="max-height: 250px;"></div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <button class="action-btn" style="justify-content: center;" onclick="printActiveReceipt()">🖨️ Print Receipt</button>
-          <button class="checkout-btn" onclick="closeModal('receipt-modal')">Done</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+          <button class="action-btn" style="justify-content: center;" onclick="downloadReceiptPDF()">📄 Save PDF</button>
+          <button class="action-btn" style="justify-content: center;" onclick="printActiveReceipt()">🖨️ Print</button>
+          <button class="checkout-btn" style="margin-top: 0;" onclick="closeModal('receipt-modal')">Done</button>
         </div>
       </div>
     </div>
